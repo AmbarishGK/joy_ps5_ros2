@@ -3,7 +3,7 @@
 <package format="3">
   <name>joy_ps5_interfaces</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Message types for the PS5 DualSense ROS 2 driver.</description>
   <maintainer email="ambarishgk@gmail.com">amb</maintainer>
   <license>TODO: License declaration</license>
   <depend>geometry_msgs</depend>

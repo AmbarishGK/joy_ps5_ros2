@@ -13,23 +13,25 @@ This project provides joystick control functionality for the PS5 DualSense contr
 
 ## Published Topics
 
-1. **`motion_data`**: Publishes motion sensor data including accelerometer and gyroscope readings.
-2. **`touchpad_data`**: Publishes touchpad input data.
-3. **`joy_data`**: Publishes standard joystick control inputs.
-4. **`dual_sense_ext_topic`**: Publishes a combined dataset of motion, touchpad, and joystick controls.
+1. **`motion_data`** (`joy_ps5_interfaces/Motion`): accelerometer and gyroscope readings.
+2. **`touchpad_data`** (`joy_ps5_interfaces/Touchpad`): touchpad input data.
+3. **`joy`** (`sensor_msgs/Joy`): standard joystick inputs, published by the `joy` package's `joy_node`.
+4. **`dual_sense_ext_topic`** (`joy_ps5_interfaces/DualSenseExt`): motion, touchpad, and joystick data combined in one message.
 
 ## Prerequisites
 
 - ROS 2 Humble
 - DualSense controller (PS5)
-- `joy` node installed
+- `joy` package (`sudo apt install ros-humble-joy`)
+- Python `evdev` (`sudo apt install python3-evdev`)
+- Read access to `/dev/input/event*`. On most Linux systems, add your user to the `input` group and log in again: `sudo usermod -aG input $USER`
 
 ## Installation
 
 1. Clone the repository:
    ```bash
-   git clone <repository_url>
-   cd <repository_name>
+   git clone https://github.com/AmbarishGK/joy_ps5_ros2.git
+   cd joy_ps5_ros2
    ```
 2. Build the package:
    ```bash
@@ -39,9 +41,12 @@ This project provides joystick control functionality for the PS5 DualSense contr
    ```bash
    source install/setup.bash
    ```
-4. Run each script seperatly
+4. Run each node in its own terminal (source `install/setup.bash` in each one):
    ```bash
-   ros2 run <package> <script>
+   ros2 run joy joy_node
+   ros2 run joy_ps5_driver motion
+   ros2 run joy_ps5_driver touchpad
+   ros2 run joy_ps5_driver combined
    ```
 
 ## Usage
@@ -56,15 +61,15 @@ This project provides joystick control functionality for the PS5 DualSense contr
    ```bash
    ros2 topic echo /motion_data
    ros2 topic echo /touchpad_data
-   ros2 topic echo /joy_data
-   ros2 topic echo /dual_sense_ext_data
+   ros2 topic echo /joy
+   ros2 topic echo /dual_sense_ext_topic
    ```
 
 ## Node Details
 
 - **Motion Sensor Publisher**: Captures and publishes accelerometer and gyroscope data.
 - **Touchpad Publisher**: Processes and publishes touchpad interactions.
-- **Joystick Publisher**: Handles and publishes joystick inputs.
+- **Joystick inputs**: come from the `joy` package's `joy_node`.
 - **Combined Publisher**: Combines motion, touchpad, and joystick data into a single message.
 
 ## Future Work
@@ -76,9 +81,9 @@ This project provides joystick control functionality for the PS5 DualSense contr
 
 ## Contributing
 
-Contributions are welcome! Please fork the repository, create a feature branch, and submit a pull request. I am looking for more feature enchaning by using normalization of inputs from the joystick.
+Contributions are welcome! Please fork the repository, create a feature branch, and submit a pull request. I am looking for more features, such as normalization of inputs from the joystick.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE). Or something that lets you use it.
+The driver package is licensed under the Apache License 2.0. See [src/joy_ps5_driver/LICENSE](src/joy_ps5_driver/LICENSE).
 
