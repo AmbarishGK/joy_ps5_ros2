@@ -1,5 +1,6 @@
-# TouchpadInput.msg
-# Represents a single touch event on a touchpad
+# Touchpad.msg
+# Touchpad state from a DualSense controller.
+# Positions are normalized from 0.0 to 1.0 (left to right, top to bottom).
 std_msgs/Header header
 # Single touch position
 float32 x

@@ -2,16 +2,18 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>joy_ps5_driver</name>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <description>Publishes PS5 DualSense motion, touchpad and joystick data as ROS 2 topics.</description>
   <maintainer email="ambarishgk@gmail.com">amb</maintainer>
   <license>Apache-2.0</license>
-<depend>rclpy</depend>
-<depend>joy_ps5_interfaces</depend>
-<depend>joy</depend>
-<depend>sensor_msgs</depend>
-<depend>std_msgs</depend>
-<exec_depend>python3-evdev</exec_depend>
+  <depend>rclpy</depend>
+  <depend>joy_ps5_interfaces</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <exec_depend>joy</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-evdev</exec_depend>
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
