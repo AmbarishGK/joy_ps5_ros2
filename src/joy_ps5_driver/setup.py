@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='amb',
     maintainer_email='ambarishgk@gmail.com',
-    description='TODO: Package description',
+    description='Publishes PS5 DualSense motion, touchpad and joystick data as ROS 2 topics.',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={
