@@ -1,80 +1,61 @@
+"""Publish the DualSense accelerometer and gyroscope as a Motion message."""
+
+from evdev import ecodes
+from joy_ps5_driver.dualsense import (
+    ACCEL_CODES, accel_to_mps2, GYRO_CODES, gyro_to_radps, MOTION_NAME_PATTERN)
+from joy_ps5_driver.evdev_node import EvdevNode
+from joy_ps5_interfaces.msg import Motion
 import rclpy
-from rclpy.node import Node
-from evdev import InputDevice, ecodes, list_devices
-from std_msgs.msg import Header
-from joy_ps5_interfaces.msg import Motion  # Replace with your actual package and message name
 
-class MotionSensorPublisher(Node):
+
+class MotionSensorPublisher(EvdevNode):
+    """Read the motion sensor device and publish on motion_data."""
+
     def __init__(self):
-        super().__init__('motion_sensor_publisher')
-        self.device = self.find_motion_sensor_device()  # Automatically find the motion sensor device
-        if not self.device:
-            self.get_logger().error("No motion sensor device found.")
-            return
-
+        super().__init__('motion_sensor_publisher', MOTION_NAME_PATTERN)
+        self.declare_parameter('frame_id', 'dualsense_imu')
+        self.frame_id = self.get_parameter('frame_id').value
         self.publisher = self.create_publisher(Motion, 'motion_data', 10)
-        self.values = {'x': 0.0, 'y': 0.0, 'z': 0.0, 'rx': 0.0, 'ry': 0.0, 'rz': 0.0}
-        self.get_logger().info(f"Listening to device: {self.device.name}")
-        self.read_device_loop()
+        self.raw = [0] * 6
+        self.resolution = [0] * 6
+        if self.device is not None:
+            for code in ACCEL_CODES + GYRO_CODES:
+                self.resolution[code] = self.device.absinfo(code).resolution
+        self.start()
 
-    def find_motion_sensor_device(self):
-        # List all input devices and check for the motion sensor
-        devices = [InputDevice(path) for path in list_devices()]
-        for device in devices:
-            if "DualSense Wireless Controller Motion Sensors" in device.name:
-                return device
-        return None
+    def handle_event(self, event):
+        """Store axis values and publish once per sync event."""
+        if event.type == ecodes.EV_ABS and event.code < 6:
+            self.raw[event.code] = event.value
+        elif event.type == ecodes.EV_SYN and event.code == ecodes.SYN_REPORT:
+            self.publish_data()
 
-    def read_device_loop(self):
-        try:
-            for event in self.device.read_loop():
-                # Process EV_ABS events for codes 0-5 (motion sensors)
-                if event.type == ecodes.EV_ABS and event.code in range(6):
-                    self._update_values(event.code, event.value)
-                
-                # Process EV_SYN to publish data
-                elif event.type == ecodes.EV_SYN:
-                    self.publish_data(event.timestamp())
-        except Exception as e:
-            self.get_logger().error(f"An error occurred: {str(e)}")
-
-    def _update_values(self, code, value):
-        if code == 0:
-            self.values['x'] = value / 8192.0  # Normalize based on resolution
-        elif code == 1:
-            self.values['y'] = value / 8192.0
-        elif code == 2:
-            self.values['z'] = value / 8192.0
-        elif code == 3:
-            self.values['rx'] = (value / 1024.0) * (3.14159 / 180.0)  # Convert to radians
-        elif code == 4:
-            self.values['ry'] = (value / 1024.0) * (3.14159 / 180.0)
-        elif code == 5:
-            self.values['rz'] = (value / 1024.0) * (3.14159 / 180.0)
-
-    def publish_data(self, timestamp):
+    def publish_data(self):
+        """Publish the latest values in m/s^2 and rad/s."""
         msg = Motion()
-        msg.header = Header()
-        msg.header.stamp = self.get_clock().now().to_msg()  # Use ROS clock for consistent timestamps
-        msg.header.frame_id = "motion_sensor"
-
-        msg.accel_x = self.values['x']
-        msg.accel_y = self.values['y']
-        msg.accel_z = self.values['z']
-        msg.gyro_x = self.values['rx']
-        msg.gyro_y = self.values['ry']
-        msg.gyro_z = self.values['rz']
-
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = self.frame_id
+        accel = [accel_to_mps2(self.raw[c], self.resolution[c]) for c in ACCEL_CODES]
+        gyro = [gyro_to_radps(self.raw[c], self.resolution[c]) for c in GYRO_CODES]
+        msg.accel_x, msg.accel_y, msg.accel_z = accel
+        msg.gyro_x, msg.gyro_y, msg.gyro_z = gyro
         self.publisher.publish(msg)
-        self.get_logger().info(f"Published: {msg}")
+        self.get_logger().debug(f'Published: {msg}')
+
 
 def main(args=None):
     rclpy.init(args=args)
-    motion_sensor_publisher = MotionSensorPublisher()  # Now automatically detects the device
-    if motion_sensor_publisher.device:
-        rclpy.spin(motion_sensor_publisher)
-        motion_sensor_publisher.destroy_node()
-    rclpy.shutdown()
+    node = MotionSensorPublisher()
+    try:
+        if node.device is not None:
+            rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
 
 if __name__ == '__main__':
     main()
