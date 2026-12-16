@@ -1,4 +1,5 @@
-"""Helpers for reading a PS5 DualSense controller through Linux evdev.
+"""
+Helpers for reading a PS5 DualSense controller through Linux evdev.
 
 These functions do not need ROS or a controller, so they can be unit tested.
 """
